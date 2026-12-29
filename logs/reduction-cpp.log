@@ -1,0 +1,19 @@
+length 1: 1 coarse, 1 retained multisets
+  1 words, max length 0, hole frequencies from 0: 1 (holes > terminal size: 0)
+length 2: 5 coarse, 4 retained multisets
+  5 words, max length 2, hole frequencies from 0: 5 (holes > terminal size: 0)
+length 3: 28 coarse, 17 retained multisets
+  51 words, max length 6, hole frequencies from 0: 45 6 (holes > terminal size: 0)
+length 4: 160 coarse, 75 retained multisets
+  701 words, max length 13, hole frequencies from 0: 609 80 12 (holes > terminal size: 0)
+length 5: 922 coarse, 337 retained multisets
+  12275 words, max length 23, hole frequencies from 0: 11180 895 158 42 (holes > terminal size: 0)
+length 6: 5391 coarse, 1547 retained multisets
+  261352 words, max length 38, hole frequencies from 0: 247867 10634 1969 690 192 (holes > terminal size: 0)
+length 7: 31862 coarse, 7177 retained multisets
+  6548318 words, max length 56, hole frequencies from 0: 6373044 133067 27101 10242 3784 1080 (holes > terminal size: 0)
+length 8: 190255 coarse, 33598 retained multisets
+  188784891 words, max length 80, hole frequencies from 0: 186353652 1773331 395038 165342 65500 24828 7200 (holes > terminal size: 0)
+length 9: 1146471 coarse, 158483 retained multisets
+  6159113367 words, max length 111, hole frequencies from 0: 6122913211 25277803 6183405 2791612 1211220 491508 189168 55440 (holes > terminal size: 0)
+No counterexample in the reduced cases.

@@ -1,0 +1,7 @@
+Checked 180 declarations from Audit.lean.
+ 29  no axioms
+114  Classical.choice, Quot.sound, propext
+  1  Quot.sound
+ 21  Quot.sound, propext
+ 15  propext
+No additional axioms.

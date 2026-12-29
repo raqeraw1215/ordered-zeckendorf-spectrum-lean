@@ -1,0 +1,31 @@
+Triples through 35: 9061 competing pairs
+Smallest maximum branch length: [(2, 104), (3, 8957)]
+m=0: 1 lengths, 1 plays, leading coefficient 1
+m=1: 2 lengths, 2 plays, leading coefficient 1
+m=2: 3 lengths, 4 plays, leading coefficient 2
+m=3: 4 lengths, 9 plays, leading coefficient 5
+m=4: 5 lengths, 23 plays, leading coefficient 14
+m=40: 41 lengths, 3541413699369763259450 plays, leading coefficient 2622127042276492108820
+All positions, states, Catalan and ballot coefficients agree for 0 <= m <= 40.
+n=0: [0, 0]
+n=1: [0, 0]
+n=2: [1, 1]
+n=3: [2, 3]
+n=4: [2, 5]
+n=5: [4, 9]
+n=6: [4, 13]
+n=7: [5, 18]
+n=8: [7, 25]
+n=9: [7, 31]
+n=10: [8, 39]
+n=11: [9, 48]
+n=12: [9, 57]
+n=13: [12, 69]
+n=14: [12, 80]
+n=15: [13, 92]
+n=16: [14, 106]
+n=17: [14, 119]
+n=18: [16, 135]
+Both paths in Figure 1 and the four-hole example agree.
+All 820 holes for 1 <= m <= 40 give the predicted fork positions.
+All checks passed.

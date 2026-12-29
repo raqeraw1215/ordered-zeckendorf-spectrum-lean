@@ -1,0 +1,7 @@
+n=1: 1 multisets, 1 words, max length 0, holes {0: 1}
+n=2: 4 multisets, 5 words, max length 2, holes {0: 5}
+n=3: 17 multisets, 51 words, max length 6, holes {0: 45, 1: 6}
+n=4: 75 multisets, 701 words, max length 13, holes {0: 609, 1: 80, 2: 12}
+n=5: 337 multisets, 12275 words, max length 23, holes {0: 11180, 1: 895, 2: 158, 3: 42}
+n=6: 1547 multisets, 261352 words, max length 38, holes {0: 247867, 1: 10634, 2: 1969, 3: 690, 4: 192}
+n=7: 7177 multisets, 6548318 words, max length 56, holes {0: 6373044, 1: 133067, 2: 27101, 3: 10242, 4: 3784, 5: 1080}

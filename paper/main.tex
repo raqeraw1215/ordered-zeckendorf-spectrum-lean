@@ -1,0 +1,865 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=28mm,top=26mm,bottom=26mm,headheight=15pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,booktabs,microtype}
+\usepackage{xcolor,fancyhdr,tikz}
+\definecolor{branch}{HTML}{A34D21}
+\definecolor{path}{HTML}{116E6A}
+\definecolor{ink}{HTML}{173753}
+\definecolor{link}{HTML}{145978}
+\usepackage[colorlinks=true,linkcolor=link,citecolor=link,urlcolor=link,
+ pdftitle={Sharp Length Gaps and Catalan Distributions in the Ordered Zeckendorf Game},
+ pdfauthor={AI-assisted research manuscript}]{hyperref}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\color{ink}\textsc{The ordered Zeckendorf game}}
+\fancyhead[R]{\small\color{ink}29 December 2026}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.35pt}
+\newtheorem{theorem}{Theorem}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}[theorem]{Lemma}
+\newcommand{\N}{\mathbb Z_{\ge 0}}
+\newcommand{\Cat}{\operatorname{Cat}}
+\newcommand{\Hole}{\operatorname{H}}
+\newcommand{\val}{\operatorname{val}}
+\newcommand{\code}[1]{{\small\texttt{#1}}}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\newtheorem{namedthm}{Theorem}
+\renewcommand{\thenamedthm}{\Alph{namedthm}}
+\newcommand{\card}[1]{\lvert #1\rvert}
+\newcommand{\arxiv}[1]{\href{https://arxiv.org/abs/#1}{arXiv\,:#1}}
+\setlength{\parindent}{1.25em}
+\setlength{\parskip}{2pt}
+\setlength{\emergencystretch}{2em}
+\raggedbottom
+\begin{document}
+\thispagestyle{plain}
+\begin{center}
+{\Large\bfseries\color{ink}Sharp Length Gaps and Catalan Distributions\\[3pt]in the Ordered Zeckendorf Game\par}
+\vspace{7pt}
+{\small Research manuscript \quad$\cdot$\quad 29 December 2026\par}
+\end{center}
+
+
+\begin{abstract}
+In the ordered Zeckendorf game a move rewrites two adjacent Fibonacci
+indices. From an arbitrary word, consecutive attainable lengths of complete
+plays differ by at most two. We prove this by joining competing moves in
+at most three steps on each side and connecting complete plays by the
+resulting local replacements. Only two types of triple can account for a
+missing length. From \(n\) ones every intermediate length occurs. In contrast,
+from \((2,4,\ldots,2m,2m,2m+1)\) the number of plays of length \(2d+1\)
+is the \(d\)th Catalan number for \(0\le d\le m\), and no other lengths occur.
+We give a position-preserving encoding by Dyck words and count plays from
+every vertex of the resulting triangle. We also bound the total number of
+missing lengths by the word length minus two when exactly one merge remains.
+These results are formalized in Lean~4.
+\end{abstract}
+
+\section{The game and the results}
+The word \((2,2,3)\) admits just two complete plays,
+\[
+ (2,2,3)\longrightarrow(2,4),\qquad
+ (2,2,3)\longrightarrow(1,3,3)\longrightarrow(1,1,4)
+             \longrightarrow(2,4).
+\]
+Length two is missing between lengths one and three. How large can a
+gap of this kind be? And how many gaps can one starting word have?
+
+We use \(F_1=1,\ F_2=2\) and \(F_{i+2}=F_i+F_{i+1}\) for \(i\ge1\).
+Letters are \emph{indices}. The value of \(w=(w_1,\ldots,w_\ell)\) is
+\(\val(w)=\sum_a F_{w_a}\), and \(|w|=\ell\).
+We use the adjacent moves of Bortnovskyi et al.~\cite[Definition 1.2]{ordered}
+and allow any finite word of positive indices as input, including the empty
+word. With \(t_b=\max(1,b-2)\), the rules are
+\[
+\begin{array}{r@{\quad}l@{\qquad}l}
+\text{merge}& (1,1)\to(2),\quad (b,b+1)\to(b+2)& b\ge1,\\
+\text{split}& (b,b)\to(t_b,b+1)& b\ge2,\\
+\text{switch}& (a,b)\to(b,a)& a>b.
+\end{array}
+\]
+In particular the split at 2 gives \((1,3)\). A descending pair of
+consecutive indices must switch before it can merge with the same partner.
+A position determines at most one move. A play records the successive
+positions, counted from zero at the left of the \emph{current} word.
+It is complete if its endpoint has no legal move. Let \(S(w)\) be the
+set of lengths of complete plays from \(w\), and put
+\[
+ \Hole(w)=\{r\in\N:\min S(w)<r<\max S(w)\}\setminus S(w).
+\]
+The empty play counts at a terminal word. We call the members of
+\(\Hole(w)\) holes. The count \(Z(n)\) of terms of the Zeckendorf
+decomposition has \(Z(0)=0\).
+
+\begin{namedthm}[Local replacements and gaps]\label{th:A}
+Any two complete plays from \(w\) are connected by a finite sequence of
+replacements of a block of one to three moves by a block of one to three
+moves with the same endpoints. Each intermediate play is complete.
+If \(a<b\) are consecutive in \(S(w)\), then \(b-a\le2\).
+\end{namedthm}
+
+\begin{namedthm}[Standard start]\label{th:B}
+Write \(1^n\) for the word of \(n\) ones and \(M(n)=\max S(1^n)\).
+For every \(n\ge0\),
+\[
+                 S(1^n)=[n-Z(n),M(n)]\cap\N .
+\]
+\end{namedthm}
+
+\begin{namedthm}[Catalan distribution]\label{th:C}
+Let \(U_m=(2,4,\ldots,2m,2m,2m+1)\) for \(m\ge1\). As a polynomial in \(q\),
+\[
+    P_m(q):=\sum_{g\ {\rm complete\ from}\ U_m}q^{|g|}
+        =\sum_{d=0}^m \Cat(d)q^{2d+1},
+    \qquad \Cat(d)=\frac{1}{d+1}\binom{2d}{d}.
+\]
+In particular \(S(U_m)=\{1,3,\ldots,2m+1\}\) and
+\(\Hole(U_m)=\{2,4,\ldots,2m\}\).
+\end{namedthm}
+
+\begin{namedthm}[At most one merge]\label{th:D}
+If \(\ell=|w|\le Z(\val(w))+1\), then
+\[
+                  \card{\Hole(w)}\le\max(0,\ell-2).
+\]
+If \(\ell=Z(\val(w))\), there are no holes. The one-merge bound
+is attained by \(U_m\) for every \(m\ge1\).
+\end{namedthm}
+
+\paragraph{Related work.}
+The original ordered game has a decreasing potential, a unique terminal
+word and minimum standard length \(n-Z(n)\)
+\cite[Theorem 1.3, Proposition 1.4 and Theorem 1.5]{ordered}.
+The Long Game Strategy of Definition 1.6 there is now known to attain
+the maximum, via the trureturing proof and its Lean4Human interface
+\cite{tt,l4h}. Our argument needs no rule for choosing a longest play.
+The formalization in \cite{dm} proves the foundational bounds and
+already includes the construction of arbitrary words by merges from ones.
+Theorem~\ref{th:B} uses the construction at every cut of a play.
+
+For the unordered multiset game Cheigh et al.~\cite[Theorems 1.8 and 1.9]{cheigh}
+obtain a Catalan lower bound on the number of shortest plays and an interval
+of lengths from the standard start. In the ordered game a switch contributes
+to the length and the position of an operation matters. Theorem~\ref{th:C}
+counts all plays, graded by their length, for a different starting family.
+The recent papers \cite{variants,longest} concern other rules or the
+multiset game. Winning openings in the ordered game have also been studied
+computationally \cite{perera}. The use of critical pairs to connect
+reductions is related to Squier's completion in string rewriting
+\cite{coherence}. We give a direct argument for directed plays and keep
+track of the exact sizes of the connecting diagrams.
+
+\section{Short joins and complete plays}\label{sec:local}
+\subsection{The potential}
+For any word put
+\[
+               \Phi(w)=\sum_{a=1}^{\ell}(\ell+1-a)F_{w_a}.
+\]
+We recall the argument of \cite[Section 2]{ordered} in a form useful with
+arbitrary contexts. All moves preserve value. For a split this uses
+\(2F_b=F_{t_b}+F_{b+1}\), also valid at \(b=2\).
+For concatenation we have
+\[
+        \Phi(uv)=\Phi(u)+|v|\val(u)+\Phi(v).
+\]
+If a pair follows a prefix \(u\), a merge decreases \(\Phi\) by
+\(\val(u)\) plus the value of the left letter of the pair. A split at
+\(b\) decreases it by \(F_b-F_{t_b}\), and a switch of \((a,b)\) decreases
+it by \(F_a-F_b\). All drops are positive. Thus the play tree is finitely
+branching of depth at most \(\Phi(w)\), and \(S(w)\) is finite and nonempty.
+
+A word is terminal precisely when each letter after the first exceeds its
+predecessor by at least two. By Zeckendorf uniqueness its value determines
+that word. This also follows for terminals reachable from a common word
+by the next argument. Exactly \(\ell-Z(\val(w))\) moves of every complete
+play are merges, since only merges shorten the word.
+
+\subsection{The local calculation}
+Two moves at the same position agree. Disjoint moves can be performed in
+either order, decreasing the later position by one if the left move was a
+merge. The remaining case is a triple \((a,b,c)\) with \(b\le a+1\) and
+\(c\le b+1\). In Table~\ref{tab:peaks}, \(L\) acts at the first pair and
+\(R\) at the second pair of the current local word. A two-letter word has
+only the position \(L\). The first letter of each script is included in its
+length. Any common outside prefix and suffix remain untouched.
+
+\begin{lemma}\label{lem:join}
+Every competing pair of first moves has a join in at most three moves on
+each side. The two lengths can differ by at most one except possibly at
+\[
+ \text{\rm (A)}\quad(x,x,x+1),\quad x\ge2,\qquad
+ \text{\rm (B)}\quad(x+1,x,x+1),\quad x\ge1.              \tag{1}\label{eq:windows}
+\]
+In each displayed case the left branch can reach the immediate right
+successor in three moves altogether.
+\end{lemma}
+
+\begin{table}[htbp]
+\centering\small
+\renewcommand{\arraystretch}{1.11}
+\begin{tabular}{@{}lllcc l@{}}
+\toprule
+Left pair & Right pair & Condition & Left first & Right first & Join\\
+\midrule
+\(a=b\)&\(c=b\)&\(b=1\)&\(LL\)&\(R\)&\((1,2)\)\\
+&&\(b\ge2\)&\(LR\)&\(RL\)&\((t,b,b+1)\)\\
+&\(c=b+1\)&\(b=1\)&\(LL\)&\(R\)&\((1,3)\)\\
+&&\(b\ge2\)&\(\mathbf{LRL}\)&\(\mathbf R\)&\((b,b+2)\)\\
+&\(c<b\)&\(c<t\)&\(LRL\)&\(RLR\)&\((c,t,b+1)\)\\
+&&\(c=t\)&\(LR\)&\(RLR\)&\((t,t,b+1)\)\\
+&&\(c>t\)&\(LRL\)&\(RR\)&\((b,b+1)\)\\
+\midrule
+\(a+1=b\)&\(c=b\)&\(b=2\)&\(LL\)&\(RL\)&\((b,b+1)\)\\
+&&\(b>2\)&\(LL\)&\(RLL\)&\((b,b+1)\)\\
+&\(c=b+1\)& &\(LL\)&\(R\)&\((a,a+3)\)\\
+&\(c<b\)&\(c=a\)&\(LL\)&\(RR\)&\((c,a+2)\)\\
+&&\(c<a\)&\(LL\)&\(RLR\)&\((c,a+2)\)\\
+\midrule
+\(a>b\)&\(c<b\)& &\(LRL\)&\(RLR\)&\((c,b,a)\)\\
+&\(c=b\)&\(b=1,\ a=2\)&\(LLL\)&\(RL\)&\((1,3)\)\\
+&&\(b=1,\ a>2\)&\(LRL\)&\(RL\)&\((2,a)\)\\
+&&\(b\ge2,\ a=b+1\)&\(LRL\)&\(RL\)&\((t,b+1,a)\)\\
+&&\(b\ge2,\ a>b+1\)&\(LRL\)&\(RLR\)&\((t,b+1,a)\)\\
+&\(c=b+1\)&\(a=b+1\)&\(\mathbf{LLL}\)&\(\mathbf R\)&\((a,b+2)\)\\
+&&\(a=b+2\)&\(LRR\)&\(RL\)&\((b,b+3)\)\\
+&&\(a>b+2\)&\(LRL\)&\(RL\)&\((b+2,a)\)\\
+\bottomrule
+\end{tabular}
+\caption{All competing triples. Here \(t=t_b=\max(1,b-2)\).
+The two bold rows have length discrepancy two.}\label{tab:peaks}
+\end{table}
+
+\begin{proof}
+The three possibilities \(a=b,\ a+1=b,\ a>b\) and the three analogous
+possibilities on the right exhaust the inequalities above. The table gives
+the successive positions and the resulting word for both branches in every
+case. To check the entries involving \(t\), use
+\((t_b,b-1)\to(b)\) for \(b\ge2\), including the merge of ones at \(b=2\).
+For example, when \(a=b>c>t_b\), necessarily \(c=b-1\) and \(b\ge3\).
+The first split leaves \((t_b,b+1,c)\). Switching the last pair and
+merging the first gives \((b,b+1)\), also obtained by two right moves.
+In the penultimate row the left branch switches twice, then merges the
+last pair in \((b,b+1,b+2)\). The right branch instead splits
+\((b+2,b+2)\).
+
+In the first bold row the left branch runs through
+\((t_x,x+1,x+1)\) and \((t_x,x-1,x+2)\) to \((x,x+2)\).
+In the second it runs through \((x,x+1,x+1)\) and \((x+2,x+1)\)
+to \((x+1,x+2)\). These are precisely the respective right successors.
+All other rows have length discrepancy zero or one.
+\end{proof}
+
+\subsection{From local joins to Theorem~\ref{th:A}}
+\begin{proof}[Proof of Theorem~\ref{th:A}]
+Induct on \(\Phi(w)\). At a terminal word there is just one play.
+Otherwise take the first moves of two complete plays and join them by
+Lemma~\ref{lem:join}, using the same one-step path twice if the moves agree.
+Choose one completion of the join. On the first side, induction at the
+immediate successor connects the original tail to the rest of that side
+of the diagram followed by the chosen completion. Keep the first move fixed
+during this operation. Replace the entire short side by the other short
+side and keep the completion fixed. Apply induction at the second successor
+in reverse to reach the second play. Every replacement has the prescribed
+endpoints and lengths.
+
+Each replacement changes total length by at most two. In a chain from
+a play of length \(a\) to one of length \(b>a\), the first length greater
+than \(a\) is at most \(a+2\). If \(a,b\) are consecutive, that length is
+at least \(b\).
+\end{proof}
+
+\section{The standard start}
+\begin{proof}[Proof of Theorem~\ref{th:B}]
+Every word \(u\) can be reached from \(1^{\val(u)}\) by merges alone.
+For a letter \(i=1\) there is nothing to do, and \(i=2\) takes one merge.
+For \(i\ge3\) construct \(i-2\) and \(i-1\) in successive blocks of ones
+and merge them. Use disjoint blocks in the given order for the letters
+of \(u\). This is the merge-only construction in \cite{dm}.
+
+Take any complete play \(w_0=1^n,w_1,\ldots,w_L\), and replace its prefix
+through \(w_k\) by such a construction. The resulting length is
+\[
+        b_k=n-|w_k|+L-k
+            = n-Z(n)+\#\{\text{non-merges after the cut at }k\}.
+\]
+The difference \(b_{k+1}-b_k\) is zero at a merge and \(-1\) otherwise.
+We therefore obtain every integer from \(L\) down to \(n-Z(n)\).
+Taking \(L=M(n)\) proves the assertion, including the empty start.
+\end{proof}
+
+
+\section{A triangle of words}\label{sec:triangle}
+Write \(E_i=2i,\ O_i=2i+1\) for \(i>0\), and use \(E_0=O_0=1\).
+Write letters next to each other for concatenation, omitting empty ranges.
+Put \(P_0^*=(1)\) and \(P_i^*=E_1\cdots E_{i-1}E_iE_i\) for \(i>0\).
+The star distinguishes these prefixes from the generating polynomial.
+For \(0\le i\le j\le m\) set
+\[
+ W_{ij}=
+ \begin{cases}
+ P_i^*\, O_{i+1}\cdots O_{j-1} O_j O_j\, E_{j+2}\cdots E_{m+1},&i<j,\\
+ P_i^*\, O_i\, E_{i+2}\cdots E_{m+1},&i=j .
+ \end{cases}
+ \qquad T=E_1\cdots E_{m+1}.
+\]
+In particular \(W_{mm}=U_m\). The conventions also give the extension
+\(U_0=(1,1)\).
+
+\begin{proposition}\label{prop:triangle}
+The reachable words are precisely the distinct \(W_{ij}\) and \(T\).
+The latter is terminal. At \(W_{ij}\) the complete list of moves is
+\[
+\begin{array}{ccll}
+\text{step}&\text{condition}&\text{position}&\text{successor}\\
+\midrule
+ U&i>0&i-1&W_{i-1,j}\\
+ D&i<j&j&W_{i,j-1}\\
+ \text{merge}&i=j&i&T .
+\end{array}
+\]
+\end{proposition}
+\begin{proof}
+For \(0\le k\le m+1\), the letter in position \(k\) is
+\[
+ \begin{cases}
+ E_{k+1}&k<i,\\
+ E_i&k=i,\\
+ O_k&i<k\le j,\\
+ O_j&k=j+1,\\
+ E_k&k>j+1 .
+ \end{cases}                                                   \tag{2}\label{eq:slots}
+\]
+The first departure from the list \(E_{k+1}\) is at \(k=i\).
+After \(i\), the first departure from \(O_k\) is at \(k=j+1\).
+Thus the two coordinates can be recovered, including when \(i=0\)
+or \(i=j\).
+
+All pairs increase by at least two except the listed ones. Indeed, off
+the diagonal the jump from \(E_i\) to \(O_{i+1}\) is three for \(i>0\)
+and two at zero. The jump from \(O_j\) to \(E_{j+2}\), when present, is
+three. The equal even pair splits to \(E_{i-1}O_i\), including \(i=1\).
+The equal odd pair splits to \(O_{j-1}E_{j+1}\), including \(j=1\).
+Substitution in \eqref{eq:slots} gives the two indicated successors.
+On the diagonal \(E_i O_i\) merges to \(E_{i+1}\), with a merge of ones
+at the origin. The resulting \(T\) is shorter by one and has successive
+differences two. Finally, \(m-i\) up-steps followed by \(m-j\) down-steps
+reach \((i,j)\). The list is therefore exhaustive in both directions.
+\end{proof}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=1.84cm,y=1.26cm,>=stealth,
+ state/.style={draw=ink!65,fill=white,rounded corners=2pt,inner sep=4pt,
+ font=\small,text=ink},edge/.style={->,draw=ink!60,line width=.7pt},
+ active/.style={->,draw=path,line width=1.5pt},
+ alt/.style={->,draw=branch,line width=1.35pt,dashed}]
+\foreach \i in {0,...,3}{
+ \foreach \j in {\i,...,3}{
+  \node[state] (v\i\j) at ({3-\i},{\j-3}) {\(\i,\j\)};
+ }}
+\foreach \i in {1,2,3}{
+ \pgfmathtruncatemacro{\lft}{\i-1}
+ \foreach \j in {\i,...,3}{
+  \draw[edge] (v\i\j) -- (v\lft\j);
+ }}
+\foreach \j in {1,2,3}{
+ \pgfmathtruncatemacro{\bot}{\j-1}
+ \foreach \i in {0,...,\bot}{
+  \draw[edge] (v\i\j) -- (v\i\bot);
+ }}
+\foreach \i in {0,...,3}{
+ \node[font=\small,text=ink] (t\i) at ({2.47-\i},{\i-3.48}) {\(T\)};
+ \draw[->,ink!80,densely dotted,line width=.85pt] (v\i\i) -- (t\i);
+}
+\draw[active] (v33) -- (v23);
+\draw[active] (v23) -- (v13);
+\draw[active] (v13) -- (v12);
+\draw[active] (v12) -- (v11);
+\draw[alt] (v23) -- (v22);
+\draw[alt] (v22) -- (v12);
+\node[anchor=west,inner sep=0pt] at (3.61,-1.54) {
+\begin{minipage}{6.2cm}\small
+\textbf{\color{ink}Two plays of length five}\\[5pt]
+Start at \(U_3=(2,4,6,6,7)\).\\
+Move right for \(U\) and down for \(D\).\\[7pt]
+{\color{path}\textbf{UUDD}}\quad positions \(2,1,3,2,1\)\\[2pt]
+{\color{branch}\textbf{UDUD}}\quad positions \(2,3,1,2,1\)\\[7pt]
+Both merge at \((1,1)\), where the word is
+\((2,2,3,6,8)\). Each dotted arrow leads to the same \(T=(2,4,6,8)\).
+\end{minipage}};
+\end{tikzpicture}
+\caption{The component for \(m=3\). The dashed route replaces the two
+middle edges of the highlighted route. Node labels are coordinates.}
+\label{fig:tri}
+\end{figure}
+
+\begin{proof}[Proof of Theorem~\ref{th:C}]
+Delete the last merge of a complete play and read the other moves as
+\(U,D\) according to Proposition~\ref{prop:triangle}. Starting at \((m,m)\),
+after \(u\) up-steps and \(v\) down-steps the coordinates are
+\((m-u,m-v)\). Thus \(v\le u\) at every prefix. The last merge requires
+equality, so the word is a Dyck word with \(d=u=v\le m\).
+Conversely, read any such Dyck word from the start. Each \(U\) has
+a positive first coordinate available, and before each \(D\) the coordinates
+satisfy \(i<j\). At the end append the merge. Returns to the diagonal
+before the end cause no difficulty, as merging is optional while \(i>0\).
+The positions \(i-1\) and \(j\) are distinct whenever both are available,
+as are the split and merge positions on the diagonal. Hence this inverse
+recovers the full position list.
+
+Among the \(\binom{2d}{d}\) balanced words, reflecting up to and including
+the first visit to height \(-1\) matches the bad words with words having
+\(d+1\) up-steps and \(d-1\) down-steps. The inverse reflects through
+the first visit to \(1\). The difference is \(\Cat(d)\), also for \(d=0\)
+with the out-of-range binomial taken as zero. The last merge adds one to
+the length. For example Figure~\ref{fig:tri} gives the two plays contributing
+to the coefficient of \(q^5\) in \(P_3(q)=q+q^3+2q^5+5q^7\).
+\end{proof}
+
+\begin{corollary}[Ballot counts]\label{cor:ballot}
+From \(W_{i,i+h}\), the possible lengths are \(2d+h+1\) for \(0\le d\le i\).
+The number at that length is
+\[
+ B(h,d)=\binom{2d+h}{d}-\binom{2d+h}{d+h+1}.
+\]
+\end{corollary}
+\begin{proof}
+The height \(j-i\) now starts at \(h\). A path uses \(d\) up-steps and
+\(d+h\) down-steps. All up-steps followed by all down-steps give one
+such path for each allowed \(d\). Reflect the steps up to the first visit
+to \(-1\) in a bad path. The reflected segment has \(h+1\) more up-steps
+than before, and the inverse reflects at the first rise of \(h+1\) above
+the starting height. This subtracts the second binomial coefficient.
+Equivalently, partition by the first step. One obtains \(B(h,0)=1\),
+\(B(0,d+1)=B(1,d)\) and
+\[
+ B(h+1,d+1)=B(h+2,d)+B(h,d+1).
+\]
+Pascal's identity verifies these recurrences for the displayed difference.
+This is the route used in Lean.
+\end{proof}
+
+
+\section{Locating a missing length}\label{sec:witness}
+The two exceptional triples in \eqref{eq:windows} give a necessary local
+condition for a hole. It matters that the condition can be imposed at a
+state with \emph{no other legal position}.
+
+\begin{lemma}[Last fork]\label{lem:fork}
+If \(r\in\Hole(w)\), there is a prefix of length \(p\) from \(w\) to a word
+\(y\) with \(r=p+k+1\) for some \(k\ge1\). The only legal positions of
+\(y\) are \(i,i+1\) in a window of type \({\rm(A)}\) or \({\rm(B)}\).
+Let \(u,v\) be the respective successors. Then
+\[
+         S(v)=\{k-1\},\qquad \min S(u)=k+1 .
+\]
+In particular, \(k,k+2\in S(y)\) and \(k+1\notin S(y)\).
+\end{lemma}
+\begin{proof}
+Choose a longest prefix that admits completions of total length both below
+and above \(r\). The empty prefix qualifies, and the potential bounds
+the search. Write \(p\) for its length. Its endpoint \(y\) is nonterminal
+and the shorter completion takes at least one more move, so \(k=r-p-1\ge1\).
+Each successor of \(y\) has all its lengths either below \(k\) or above \(k\).
+Indeed equality is impossible, and a successor straddling \(k\) would
+contradict maximality.
+
+Take any two successors on opposite sides. Completing a join with a shared
+suffix gives two lengths separated by at least two. By Lemma~\ref{lem:join}
+the pair must therefore be exceptional. The left choice reaches the
+right successor in two further steps, so the left is the high choice.
+This applies to \emph{every} high-low pair. Fixing a low position forces
+every high position to be its immediate predecessor, and fixing a high
+position forces every low position to be its immediate successor. There
+are exactly two choices.
+
+For \(s\in S(v)\) we have \(s<k\) and \(s+2\in S(u)\), whence
+\(s+2>k\). Thus \(s=k-1\), and \(k+1\) is the least length from \(u\).
+\end{proof}
+
+Call a path length from \(w\) to \(y\) \emph{isolated} if it occurs and
+neither adjoining integer occurs for these same endpoints. The prefix in
+Lemma~\ref{lem:fork} has isolated length. A path to \(y\) of length \(p+1\)
+could be completed in \(k\) more steps and one of length \(p-1\) in
+\(k+2\), either way filling the hole. Every suffix of a path of isolated
+length is itself isolated between its own endpoints, by concatenation.
+
+For example, from \((2,4,6,8,7,8)\) the positions \(3,4,3,2,1,3,2,4\)
+reach \((2,2,3,6,10)\). Only positions zero and one are active. The
+residual lengths are \(1,3\), witnessing the hole at \(8+2=10\)
+in the spectrum computed in Section~\ref{sec:finite}.
+
+\section{The one-merge bound}\label{sec:one}
+Assume throughout this section that at most one merge remains. The
+assumption passes to successors and contiguous factors, since moves in a
+factor can be performed in context. In particular neither
+\[
+                       (a,a+1,a+1),\qquad (a+1,a+1,a)
+                                                               \tag{3}\label{eq:forbid}
+\]
+can occur. For the first, merge, switch and merge. For the second, switch
+the last two, merge the last two and then merge again. Both scripts use
+two merges.
+
+\begin{lemma}\label{lem:force}
+Suppose \(w\) reaches a weakly increasing word \(y\) of the same size by
+a path of isolated length \(p\). Given any legal switch at \(w\), there
+is such a path of length \(p\) beginning with that switch.
+\end{lemma}
+\begin{proof}
+Induct on \(p\). For \(p=0\) there is no switch. Otherwise let the actual
+first move be \(f\) and the requested switch be \(s\). There are no merges
+on the path. If the two moves coincide we are done. We describe a join in
+which the continuation after \(f\) consists entirely of switches and
+the two lengths differ by at most one.
+
+Disjoint moves commute. Two overlapping switches act on a descending
+triple and give the usual two three-switch paths. In the remaining
+cases \(f\) splits a pair \(b,b\). Write \(t=t_b\).
+\begin{itemize}\setlength{\itemsep}{2pt}
+\item On \((a,b,b)\) with \(a>b\), splitting first gives \((a,t,b+1)\).
+Move \(a\) past \(t\) and, if \(a>b+1\), past \(b+1\). Switching first
+instead moves \(a\) through both copies of \(b\) and then splits them.
+Both end at \((t,b+1,a)\).
+\item On \((b,b,c)\) with \(c<b\), \eqref{eq:forbid} excludes \(c=b-1\).
+Thus \(c\le t\). Splitting first gives \((t,b+1,c)\). Move \(c\) left
+past \(b+1\) and, if \(c<t\), past \(t\). The other route moves \(c\)
+through both copies of \(b\) before splitting. The join is \((c,t,b+1)\).
+\end{itemize}
+Use the induction hypothesis successively on the isolated remaining
+suffixes to force the indicated switches after \(f\). This gives a path
+through the join of the original length. Replacing its initial segment
+by the route starting with \(s\) changes the length by at most one.
+Isolation forces it to stay the same.
+\end{proof}
+
+For the next argument consider an auxiliary system of \emph{preferred}
+moves. Allow all switches, no merges, and a split of \(b,b\) only when
+every preceding letter is strictly smaller than \(b\) and every following
+letter is at least \(b\). In a sorted word the first pair of each repeated
+letter \(b\ge2\) qualifies. No condition is imposed on the relative order
+of the earlier letters, or of the later letters.
+
+\begin{lemma}\label{lem:prefer}
+Two preferred paths with the same start and end have equal lengths.
+\end{lemma}
+\begin{proof}
+Preferred moves have equal-length preferred joins. Two switches commute
+or satisfy the three-step braid relation. A preferred split cannot overlap
+a switch, and a switch entirely to one side preserves its eligibility.
+For two different splits write \(b<c\) for their letters in order.
+They are disjoint, since only the first pair in a run qualifies.
+If \(c=b+1\), all intervening letters are at least \(b\) and less
+than \(c\), so the right pair is immediately preceded by \(b\),
+contrary to \eqref{eq:forbid}. Thus \(c\ge b+2\). After the left split
+the new letters are less than \(c\), and after the right split the new
+letters are at least \(b\). The splits commute within the preferred system.
+
+Preferred moves decrease \(\Phi\). Induct on \(\Phi\) to see that all
+maximal preferred paths from a fixed start have equal length. Join the
+first moves, extend the join to a maximal preferred path, and apply
+induction at the two successors. The two initial routes to the join have
+equal length. For paths with a common endpoint append the same maximal
+preferred suffix and cancel its length.
+\end{proof}
+
+\begin{lemma}[Uniqueness of isolated lengths]\label{lem:rigid}
+If \(y\) is weakly increasing and \(|y|=|w|\), at most one path length
+from \(w\) to \(y\) is isolated.
+\end{lemma}
+\begin{proof}
+Every such isolated length can be realized by a preferred path. Induct
+on the length, with the empty path immediate. If a switch is available,
+use Lemma~\ref{lem:force} to put it first. Otherwise the current word is
+sorted. Choose a realization with the leftmost possible first move, which
+must be a split. If it is not preferred, it splits the last two of three
+consecutive copies of some \(b\). A switch of the first two resulting
+letters is legal. Force it by Lemma~\ref{lem:force} on the suffix.
+Either pair in \((b,b,b)\) can be split and followed by a switch to
+give \((t_b,b,b+1)\). The earlier choice contradicts the leftmost
+condition. This proves that we can start with a preferred move.
+Apply induction to the remaining isolated suffix. Lemma~\ref{lem:prefer}
+now gives uniqueness.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{th:D}]
+If there is a hole, take its last fork as in Lemma~\ref{lem:fork}.
+The direct right move is a merge. Thus a hole is impossible when
+no merge remains, and otherwise the prefix to the fork has no merges.
+Type \({\rm(B)}\) would leave a consecutive pair after the right merge,
+permitting a second merge. Hence the window is \((x,x,x+1)\) with \(x\ge2\).
+
+The whole fork word \(y\) is sorted, since all positions outside the
+two indicated moves are inert. The right move replaces the window by
+\((x,x+2)\). Only the boundary immediately to its right could now be
+active. The next letter, if present, was at least \(x+3\), so the only
+possible new move would be another merge. Consequently the direct
+successor is the terminal word, \(k=1\), and the hole equals \(p+2\).
+
+Assign to the hole the first position \(i\) of its chosen window.
+The terminal word and \(i\) determine \(y\) by expanding its letters
+\(x,x+2\) back to \(x,x,x+1\). All prefixes in question have isolated
+length, and \(|y|=|w|\). Lemma~\ref{lem:rigid} makes \(p\), and thus
+the hole, unique for this position. There are at most
+\(\max(0,\ell-2)\) possible positions. Finally \(U_m\) has \(m+2\)
+letters and \(T\) has \(m+1\), so Theorem~\ref{th:C} gives equality.
+Indeed, for the hole \(2d\) take \(d-1\) repetitions of \(UD\).
+The resulting diagonal vertex has its exceptional window starting at
+\(m-d\) and its residual hole at two.
+\end{proof}
+
+
+\section{The total number of holes}\label{sec:finite}
+\begin{conjecture}\label{conj}
+For every finite starting word \(w\) of length \(\ell\),
+\[
+   \max S(w)-\min S(w)+1-\card{S(w)}
+          =\card{\Hole(w)}\le\max(0,\ell-2).
+\]
+\end{conjecture}
+
+With two merges left, type \({\rm(B)}\) is possible. For instance
+\(S(2,4,6,8,7,8)=\{2,4,5,7,9,11\}\). We reduce Conjecture~\ref{conj}
+at fixed \(\ell\) to a finite test. This section is separate from the Lean proofs.
+
+\subsection{Separating two groups}
+For a nonempty multiset \(A\) of letters, let \(L(A)\) be the least
+letter that can occur under any sequence of unordered merges and splits,
+including the empty sequence. To compute it, sort the multiset, apply
+any possible merge or split and sort again. Each unordered operation is
+available at some adjacent pair of the sorted list. Sorting uses switches,
+so the potential proves termination of this recurrence. Write
+\(R(N)=\max\{i\ge1:F_i\le N\}\) for \(N>0\), and \(R(0)=0\).
+
+\begin{lemma}\label{lem:sep}
+Partition the letters of \(w\) into two nonempty groups with respective
+subwords \(a,b\) in their original orders. If
+\(R(\val(a))+1<L(b)\), where \(L(b)\) ignores order, then
+\[
+                \card{\Hole(w)}\le\card{\Hole(a)}+\card{\Hole(b)} .
+\]
+\end{lemma}
+\begin{proof}
+Call the two groups low and high. The largest possible low letter and
+the smallest possible high letter stay at least two apart. Thus the only
+cross-group move is a switch of a high letter past a low one. Projecting
+a complete play onto each group gives two complete plays. Write \(I\)
+for the initial number of high-before-low pairs. Sorting just the group
+labels first realizes every length in
+\[
+                   A=I+S(a)+S(b),
+\]
+where addition of sets takes all pairwise sums.
+
+Fix a play and its sequence of internal moves, keeping the order within
+and between the two projections. If it uses \(c\) cross-group switches,
+then \(c\le I\), since each such switch removes one inversion of the
+labels and internal moves never increase this inversion count. In fact
+every number from \(c\) to \(I\) of cross-group switches is possible
+with the same internal moves. To see this, at each cut keep the prefix,
+sort the remaining label inversions and perform the remaining internal
+moves in the two separate words. The total switch count across the groups
+is then the number already used plus the current inversion count.
+From cut to cut this goes from \(I\) to \(c\), changing only at a merge.
+
+A low merge with \(k\) high letters to its left drops this count by \(k\).
+Before merging, pass any \(t\) of the \(k\) high letters through the
+pair, taking the rightmost ones first. Each can be switched right through
+the intervening low letters and the pair without changing either projected
+word. The merge then drops the count by \(k-t\). Sorting the remaining
+labels gives the required interpolation. For a high merge use the
+leftmost low letters on its right and switch them left. This accounts for
+every integer in every drop.
+
+Each attainable length thus begins a full interval ending in \(A\).
+The maximum is \(\max A\), and all lengths from \(\min S(w)\) to
+\(\min A\) occur. Inside the span of \(A\) we can lose no member of \(A\).
+Finally \(\card{S(a)+S(b)}\ge\card{S(a)}+\card{S(b)}-1\), by first
+increasing one summand with the other fixed at its minimum and then
+increasing the other. The diameters add, giving the result.
+\end{proof}
+
+\subsection{A finite search for any fixed word length}
+Let \(x_1\le\cdots\le x_\ell\) be the letters of a counterexample of
+least length and then least index sum. Put \(N_k=\sum_{i\le k}F_{x_i}\)
+and \(R_k=R(N_k)\), with \(N_0=0\).
+Then for every \(0\le k<\ell\),
+\[
+             L(x_{k+1},\ldots,x_\ell)\le R_k+1.                 \tag{4}\label{eq:cut}
+\]
+For \(k>0\) this follows by Lemma~\ref{lem:sep} and minimality, since
+the sum of the two proposed bounds is at most the bound for \(w\).
+For \(k=0\), suppose \(L(w)>1\). Neither a pair of twos nor a pair of
+threes can occur in any reachable multiset, since splitting it would
+produce a one. Subtract one from every letter. All moves at every
+reachable word then correspond bijectively by position, including
+the splits, which originally had index at least four. Induction on
+the path shows that no extra path appears after translation. This would
+give a counterexample of smaller index sum.
+
+For any sorted list \(a_1,\ldots,a_s\), we have the useful estimate
+\[
+             L(a_1,\ldots,a_s)\ge
+             B:=\min_{1\le j\le s}\bigl(a_j-2(j-1)\bigr).       \tag{5}\label{eq:rank}
+\]
+Indeed the \(j\)th smallest current letter stays at least \(B+2(j-1)\).
+Merges cannot lower a surviving order statistic. If the \(j\)th smallest
+falls to \(z\) in a split at \(b\), then \(b-2\le z<b\).
+There were exactly \(j-1\) letters at most \(z\) and at least two copies
+of \(b\), so the old \((j+1)\)st letter was at most \(b\).
+Thus \(b\ge B+2j\), proving the assertion.
+
+Starting at \(k=0\), combine \eqref{eq:cut} and \eqref{eq:rank} to
+choose \(1\le r\le\ell-k\) such that \(x_{k+r}\le R_k+2r-1=:t\).
+Since \(N_k<F_{R_k+1}\), we obtain
+\[
+          N_{k+r}<(r+1)F_t\le F_{t+r+2}=F_{R_k+3r+1}.
+\]
+For the middle inequality, each increase from \(F_{t+1}\) onward adds
+at least \(F_t\). It follows that \(R_{k+r}\le R_k+3r\). Repeating with
+\(k+r\) in place of \(k\) reaches \(\ell\) and proves \(x_\ell\le
+R_\ell\le3\ell\). This bound follows from the two reductions and does
+not impose an external cutoff on the original indices.
+
+\paragraph{Computation.}
+The program \code{experiments/holes.cpp} enumerates nondecreasing lists
+over \(\{1,\ldots,3\ell\}\), tests \eqref{eq:cut} first using the lower
+bound \eqref{eq:rank} and then using the exact multiset recurrence, and
+visits each distinct permutation of each remaining list. For a terminal
+word it sets bit zero. Otherwise it takes the bitwise union of the child
+supports shifted left by one. A cache hit requires equality of the entire
+packed word. Through length nine, six bits per letter suffice since
+\(9F_{27}<F_{33}\). A shift losing any bit from the 128-bit support
+would abort the computation. The independent Python implementation
+\code{experiments/reduction.py} skips the preliminary filter and uses
+arbitrary-precision arithmetic. Its counts agree through length seven.
+
+\begin{table}[htbp]
+\centering\small
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+\(\ell\)&Multisets retained&Ordered words&Most holes&At the bound\\
+\midrule
+1&1&1&0&1\\
+2&4&5&0&5\\
+3&17&51&1&6\\
+4&75&701&2&12\\
+5&337&12\,275&3&42\\
+6&1\,547&261\,352&4&192\\
+7&7\,177&6\,548\,318&5&1\,080\\
+8&33\,598&188\,784\,891&6&7\,200\\
+9&158\,483&6\,159\,113\,367&7&55\,440\\
+\bottomrule
+\end{tabular}
+\caption{Exhaustive checks after reduction. The last column counts
+retained ordered words attaining the conjectured bound.}\label{tab:search}
+\end{table}
+Table~\ref{tab:search} excludes counterexamples through nine letters,
+with unrestricted positive indices, subject to the computation.
+The general conjecture remains open.
+
+
+\section{Formal verification and reproducibility}
+The accompanying
+\href{https://github.com/raqeraw1215/ordered-zeckendorf-spectrum-lean}{Lean project}
+uses Lean 4.24.0 and Mathlib revision \code{f897ebcf72cd}.
+The root module is \code{Ordered.lean}. A stored letter \(a\in\N\)
+represents the paper index \(a+1\), with value \code{Nat.fib} at \(a+2\).
+The file \code{Conventions.lean} verifies equivalence to a separate
+five-rule specification in positive indices. The file \code{Upstream.lean}
+includes the \code{MoveKind} and \code{StepAt} definitions of \cite{dm}
+and proves the corresponding position-by-position equivalence. The list of positions is
+the data of a play. The relations \code{Move} and \code{Walk} are
+deterministic at a given position and a given position list, respectively.
+Thus proof irrelevance cannot identify plays that differ at any position.
+
+The forward map of \code{dyckEquiv} computes the position list from a
+Mathlib Dyck word. We use Mathlib's count by semilength and its
+binomial formula for Catalan numbers.
+The polynomial in \code{length\_polynomial} is an actual sum in
+\(\N[X]\) over the subtype of complete scripts.
+The preferred system is auxiliary to the one-merge proof.
+
+\begin{center}
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+Result & Selected declarations in namespace \code{Ordered}\\
+\midrule
+Rules and decrease & \code{Upstream.step\_iff}, \code{Move.decrease}, \code{termination}\\
+Short diagrams & \code{critical}, \code{refined\_join}, \code{local\_join}\\
+Theorem~\ref{th:A} & \code{coherence}, \code{connected}, \code{gaps}\\
+Theorem~\ref{th:B} & \code{build\_all}, \code{suffix\_fill}, \code{standard\_interval}\\
+Triangle & \code{state\_injective}, \code{state\_moves}, \code{component}\\
+Theorem~\ref{th:C} & \code{dyckEquiv}, \code{allEquiv}, \code{length\_polynomial}\\
+Corollary~\ref{cor:ballot} & \code{ballotEquiv}, \code{ballot\_count}, \code{triangle\_spectrum}\\
+Last fork & \code{hole\_witness}, \code{Witness.neighbors}\\
+Theorem~\ref{th:D} & \code{rigid\_unique}, \code{one\_merge\_bound}, \code{equality\_family}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+A clean project build followed by \code{lake env lean Audit.lean} checks
+the declarations and reports their axioms. The audit of 180 declarations
+uses only \code{propext}, \code{Classical.choice} and \code{Quot.sound}.
+The scripts \code{check.py} and \code{peaks.py} independently test the
+game rules. They verify the Catalan and ballot counts through \(m=40\) and replay
+the joins for all 9\,061 competing triples with indices at most 35.
+The proofs of the named theorems are independent of all finite searches.
+
+\paragraph{Provenance and scope.}
+The requester supplied the questions, the three proposed main results,
+the potential, the prefix argument, the candidate triangle and initial
+computational observations. OpenAI Codex developed and checked the
+proofs, carried out the literature searches and experiments, and wrote
+the formalization and manuscript. The account of prior work in
+\code{PRIOR\_ART.md} records the scope of the searches. This manuscript
+has not undergone independent human peer review.
+
+\begingroup
+\small
+\begin{thebibliography}{9}
+\raggedright
+\setlength{\itemsep}{3pt}
+\bibitem{ordered}
+I. Bortnovskyi, M. Lucas, S. J. Miller, I. Vranesko, R. Watson and
+C. White, \emph{The Ordered Zeckendorf Game}, \arxiv{2508.20222v2}
+(2026).
+\bibitem{cheigh}
+J. Cheigh, G. Z. Dantas e Moura, R. Jeong, J. Lehmann Duke, W. Milgrim,
+S. J. Miller and P. Ngamlamai, \emph{Towards the Gaussianity of Random
+Zeckendorf Games}, \arxiv{2210.11038} (2022).
+\bibitem{coherence}
+C. Alleaume and P. Malbos, \emph{Coherence of string rewriting systems
+by decreasingness}, \arxiv{1612.09193v2} (2017).
+\bibitem{dm}
+Google DeepMind, \href{https://github.com/google-deepmind/formal-papers-2025/tree/2b76adaaed316373e74e4d8467083fc1f8d8b6c7/arxiv/2508.20222}{\emph{Formalization of The Ordered Zeckendorf Game}},
+\code{formal-papers-2025}, revision \code{2b76adaaed31}.
+See \href{https://github.com/google-deepmind/formal-papers-2025/blob/2b76adaaed316373e74e4d8467083fc1f8d8b6c7/arxiv/2508.20222/Papers/arxiv_2508_20222/Game.lean}{\code{Game.lean}} and
+\href{https://github.com/google-deepmind/formal-papers-2025/blob/2b76adaaed316373e74e4d8467083fc1f8d8b6c7/arxiv/2508.20222/Papers/arxiv_2508_20222/ShortestGame.lean}{\code{ShortestGame.lean}},
+especially \code{exists\_mergeOnlyPlay\_list}.
+\bibitem{tt}
+The Omega Institute, trureturing,
+\href{https://www.trureturing.org/research/ordered-zeckendorf-long-game-strategy/}{\emph{Optimality of the Ordered Zeckendorf Long Game Strategy}},
+\href{https://github.com/the-omega-institute/trureturing/commit/0ce19bf9f51836243421d7bc6d190a9842883995}{Lean proof, revision \code{0ce19bf9f518}} (2026).
+\bibitem{l4h}
+Lean4Human,
+\href{https://github.com/lean4human/L4H-20261210-232441-9548-OrderedZeckendorfLongGameStrategy/blob/f4e03e38edbf8d7e9b99d715dfe68d7839b536a5/lean/proofs/proposition/Solution.lean}{\emph{The ordered Zeckendorf Long Game Strategy attains maximum length}},
+revision \code{f4e03e38edbf} (2026).
+\bibitem{variants}
+N. Alberti, L. Cao, K. Daniewski, N. Gavranovi\'c, A. Gebre, S. J. Miller,
+M. Palomares, D. Pradhan and E. Upton, \emph{Variants of the Zeckendorf Game},
+\arxiv{2612.21319} (2026).
+\bibitem{longest}
+N. Alberti, L. Cao, N. Gavranovi\'c, A. Gebre, S. J. Miller, M. Palomares,
+D. Pradhan and E. Upton, \emph{The Longest Game in the Zeckendorf Game},
+\arxiv{2612.21935} (2026).
+\bibitem{perera}
+P. Perera, \emph{Winning openings in the ordered Zeckendorf game through 43},
+\href{https://zenodo.org/records/25250119}{Zenodo 25250119} (2026).
+\end{thebibliography}
+\endgroup
+
+\end{document}
